@@ -1,0 +1,202 @@
+[
+  {
+    "idMembership": 6,
+    "name": "KIDS MENSAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 30,
+    "price": 400
+  },
+  {
+    "idMembership": 24,
+    "name": "USP ANUAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 1968
+  },
+  {
+    "idMembership": 25,
+    "name": "FAMILY ANUAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 2340
+  },
+  {
+    "idMembership": 27,
+    "name": "KIDS ANUAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 5760
+  },
+  {
+    "idMembership": 39,
+    "name": "KIDS 1X ANUAL ",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 3840
+  },
+  {
+    "idMembership": 40,
+    "name": "HIDROTERAPIA 1X MENSAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 30,
+    "price": 425
+  },
+  {
+    "idMembership": 41,
+    "name": "HIDROTERAPIA 1X 3 MESES ",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 90,
+    "price": 1240
+  },
+  {
+    "idMembership": 42,
+    "name": "HIDROTERAPIA 1X 6 MESES",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 180,
+    "price": 2352
+  },
+  {
+    "idMembership": 44,
+    "name": "HIDROTERAPIA 2X MENSAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 30,
+    "price": 884
+  },
+  {
+    "idMembership": 46,
+    "name": "RPG 10 SESSÕES ",
+    "type": "PACOTE_CREDITO",
+    "credits": 10,
+    "durationDays": 45,
+    "price": 1100
+  },
+  {
+    "idMembership": 47,
+    "name": "FISIOTERAPIA ",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 10,
+    "price": 200
+  },
+  {
+    "idMembership": 48,
+    "name": "FISIOTERAPIA 10 SESSÕES ",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 60,
+    "price": 1500
+  },
+  {
+    "idMembership": 49,
+    "name": "RPG",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 10,
+    "price": 250
+  },
+  {
+    "idMembership": 50,
+    "name": "HIDROTERAPIA 2X 3 MESES",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 90,
+    "price": 2654
+  },
+  {
+    "idMembership": 51,
+    "name": "HIDROTERAPIA 2X 6 MESES",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 180,
+    "price": 4771
+  },
+  {
+    "idMembership": 52,
+    "name": "HIDROTERAPIA 3X MENSAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 30,
+    "price": 1255
+  },
+  {
+    "idMembership": 53,
+    "name": "HIDROTERAPIA 3X 3 MESES ",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 90,
+    "price": 3380
+  },
+  {
+    "idMembership": 54,
+    "name": "HIDROTERAPIA 3X 6 MESES",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 180,
+    "price": 6648
+  },
+  {
+    "idMembership": 56,
+    "name": "PRO EX 3 MESES",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 90,
+    "price": 964
+  },
+  {
+    "idMembership": 58,
+    "name": "TAEKWONDO ANUAL INATIVO",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 2220
+  },
+  {
+    "idMembership": 65,
+    "name": "PERSONAL ",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 30,
+    "price": 0
+  },
+  {
+    "idMembership": 66,
+    "name": "PERSONAL (DE FORA)",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 30,
+    "price": 0
+  },
+  {
+    "idMembership": 67,
+    "name": "BASIC ANUAL",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 4428
+  },
+  {
+    "idMembership": 73,
+    "name": "VIP PRO",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 0
+  },
+  {
+    "idMembership": 74,
+    "name": "HIDROTERAPIA 1X 12 MESES",
+    "type": "PLANO_MENSAL",
+    "credits": null,
+    "durationDays": 360,
+    "price": 4018
+  }
+]

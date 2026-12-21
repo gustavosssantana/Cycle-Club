@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * REDESIGN-4.md item 1/2: cores oficiais da marca + modo Dia/Noite.
+ * Noite é o padrão (variáveis em `:root`, sem precisar de atributo nenhum);
+ * `[data-theme="dia"]` sobrescreve pra identidade clara. O script inline em
+ * `app/layout.tsx` (antes do React hidratar) decide qual atributo usar,
+ * lendo o que foi salvo — isso evita o "flash" do tema errado ao carregar.
+ *
+ * Valores em "R G B" (sem `rgb()`) porque o Tailwind monta
+ * `rgb(var(--color-x) / <alpha-value>)` — assim os modificadores de
+ * opacidade (`bg-destaque/15` etc.) continuam funcionando normalmente.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Escuro Cycle — mais claro/"mesclado" que o #09080E provisório. */
+  --color-base: 22 20 32; /* #161420 */
+  --color-base-elevated: 28 26 42; /* #1C1A2A */
+  --color-raised: 36 31 53; /* #241F35 */
+  --color-destaque: 236 10 103; /* #EC0A67 — Magenta Cycle */
+  --color-roxo: 30 0 72; /* #1E0048 */
+  --color-texto: 236 236 236; /* #ECECEC */
+  --color-texto-suave: 173 164 188; /* #ADA4BC */
+  --color-borda: 48 36 62; /* #30243E */
+  --color-perigo: 255 142 155; /* #FF8E9B */
+  --color-sucesso: 140 221 166; /* #8CDDA6 */
+  --color-aviso: 236 237 22; /* #ECED16 — Amarelo Impacto (fundo/pill, nunca texto) */
+  --color-realce: 236 237 22; /* amarelo vivo (texto) no Noite */
+  /* REDESIGN-4.md item 6 (achado do axe-core): o magenta oficial em texto
+     pequeno/negrito (rótulos, números) não bate 4,5:1 contra os fundos
+     escuros — mesma ideia do par aviso/realce, mas pro magenta: `destaque`
+     continua o tom exato da marca (fundo/borda/ícone/texto grande),
+     `destaque-texto` é só um pouco mais claro, pensado pra texto pequeno. */
+  --color-destaque-texto: 255 69 144; /* #FF4590 */
+}
+
+:root[data-theme="dia"] {
+  color-scheme: light;
+
+  --color-base: 236 236 236; /* #ECECEC */
+  --color-base-elevated: 247 247 248; /* #F7F7F8 */
+  --color-raised: 255 255 255; /* #FFFFFF */
+  --color-destaque: 236 10 103; /* mesma marca, nos dois modos */
+  --color-roxo: 30 0 72;
+  --color-texto: 22 20 32; /* #161420 — Escuro Cycle como texto no claro */
+  --color-texto-suave: 92 88 103; /* #5C5867 */
+  --color-borda: 211 210 210; /* #D3D2D2 */
+  --color-perigo: 214 38 74; /* #D6264A — mais escuro, legível em fundo claro */
+  --color-sucesso: 30 138 84; /* #1E8A54 */
+  --color-aviso: 236 237 22; /* continua vivo — só fundo/pill, nunca texto */
+  --color-realce: 122 89 0; /* #7A5900 — ocre legível no claro, mesma família do amarelo */
+  --color-destaque-texto: 196 8 87; /* #C40857 — magenta mais escuro, legível no claro */
+}
+
+html,
+body {
+  background-color: rgb(var(--color-base));
+  color: rgb(var(--color-texto));
+}
+
+/*
+ * REDESIGN-4.md item 1: alguns trechos decorativos (herói da home, painel
+ * lateral do AuthCard, mapa de bikes) têm fundo propositalmente sempre
+ * escuro, em vez de acompanhar o tema — não fazem parte do "modo Dia", são
+ * cenário fixo. Sem isso, o texto dentro deles (que usa os tokens normais,
+ * `text-texto` etc.) ficaria ilegível no modo Dia, porque os tokens
+ * passariam a resolver pra cores claras sobre um fundo que continua escuro.
+ * Esta classe re-declara as variáveis do Noite, com especificidade maior
+ * que `:root[data-theme="dia"]`, então qualquer elemento normal (que usa os
+ * tokens) dentro dela continua legível nos dois modos.
+ */
+.tema-fixo-noite {
+  --color-base: 22 20 32;
+  --color-base-elevated: 28 26 42;
+  --color-raised: 36 31 53;
+  --color-destaque: 236 10 103;
+  --color-roxo: 30 0 72;
+  --color-texto: 236 236 236;
+  --color-texto-suave: 173 164 188;
+  --color-borda: 48 36 62;
+  --color-perigo: 255 142 155;
+  --color-sucesso: 140 221 166;
+  --color-aviso: 236 237 22;
+  --color-realce: 236 237 22;
+  --color-destaque-texto: 255 69 144;
+  color-scheme: dark;
+}
+
+/* Transição suave ao trocar de tema (REDESIGN-4.md item 2), só nas
+   propriedades de cor — nunca em layout/transform, pra não atrapalhar as
+   outras animações da página. `prefers-reduced-motion` abaixo já zera isso. */
+body,
+body * {
+  transition:
+    background-color 250ms ease,
+    border-color 250ms ease,
+    color 250ms ease,
+    fill 250ms ease,
+    stroke 250ms ease;
+}
+
+* {
+  scrollbar-color: rgb(var(--color-borda)) rgb(var(--color-base-elevated));
+}
+
+/* Foco visivel consistente (FRONTEND.md, item 2.7: acessibilidade). */
+:focus-visible {
+  outline: 3px solid rgb(var(--color-aviso));
+  outline-offset: 3px;
+}
+
+/* MELHORIAS.md Fase 3: quem pede menos movimento (sistema operacional) não
+   deve ver nenhuma transição/animação da interface, em lugar nenhum — mais
+   simples e mais confiável do que marcar `motion-reduce:` em cada elemento
+   individualmente. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 200ms ease-out;
+}

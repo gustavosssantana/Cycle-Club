@@ -1,0 +1,33 @@
+{
+  "name": "cycle-club",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Plataforma Cycle Club — backend, frontend e integracao EVO (mock/live)",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter ./apps/* run dev",
+    "dev:api": "pnpm --filter @cycle-club/api run dev",
+    "dev:web": "pnpm --filter @cycle-club/web run dev",
+    "build": "pnpm --filter @cycle-club/shared run build && pnpm --filter @cycle-club/api run build && pnpm --filter @cycle-club/web run build",
+    "seed": "pnpm --filter @cycle-club/api run seed",
+    "backup": "pnpm --filter @cycle-club/api run backup",
+    "demo": "node scripts/demo.mjs",
+    "shots": "node scripts/shots.mjs",
+    "perf": "node scripts/perf.mjs",
+    "check-3g": "node scripts/check-3g.mjs",
+    "e2e": "playwright test",
+    "test": "pnpm --filter @cycle-club/shared run test && pnpm --filter @cycle-club/api run test",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "format": "prettier --write .",
+    "prepare": "pnpm --filter @cycle-club/api run prisma:generate"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3"
+  }
+}

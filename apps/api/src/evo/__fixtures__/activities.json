@@ -1,0 +1,62 @@
+[
+  {
+    "idActivity": 1,
+    "name": "PILATES STUDIO",
+    "modality": "PILATES STUDIO",
+    "color": "#4CAF50"
+  },
+  {
+    "idActivity": 3,
+    "name": "Orientação Física",
+    "modality": "Orientação Física",
+    "color": "#E91E63"
+  },
+  {
+    "idActivity": 4,
+    "name": "ESTETICA",
+    "modality": "ESTETICA",
+    "color": "#9C27B0"
+  },
+  {
+    "idActivity": 7,
+    "name": "KIDS (3 a 5 anos)",
+    "modality": "KIDS (3 a 5 anos)",
+    "color": "#00ffe1"
+  },
+  {
+    "idActivity": 9,
+    "name": "Spinning",
+    "modality": "Spinning",
+    "color": "#F44336"
+  },
+  {
+    "idActivity": 10,
+    "name": "Natação",
+    "modality": "Natação",
+    "color": "#3F51B5"
+  },
+  {
+    "idActivity": 11,
+    "name": "Hatha Yoga",
+    "modality": "Hatha Yoga",
+    "color": "#4CAF50"
+  },
+  {
+    "idActivity": 12,
+    "name": "Mat Pilates",
+    "modality": "Mat Pilates",
+    "color": "#9E9E9E"
+  },
+  {
+    "idActivity": 13,
+    "name": "POWER JUMP",
+    "modality": "POWER JUMP",
+    "color": "#FF5722"
+  },
+  {
+    "idActivity": 14,
+    "name": "Funcional Mix",
+    "modality": "Funcional Mix",
+    "color": "#FF5722"
+  }
+]

@@ -1,0 +1,47 @@
+# Blueprint do Render para a demo pública da Cycle Club (branch demo-segunda).
+#
+# O que isto cria: 1 Web Service grátis rodando a API (apps/api). O banco é
+# SQLite num disco que NÃO persiste no plano grátis do Render — de propósito:
+# o start command roda as migrações e o `pnpm seed` toda vez que o serviço
+# acorda, então cada "boot" já nasce com dados de demonstração novos e
+# consistentes (sem depender de Postgres/Neon só para uma demo de 1 dia).
+#
+# Como usar: no painel do Render, "New +" -> "Blueprint", aponte para este
+# repositório (branch demo-segunda) e aceite. Depois, defina manualmente
+# (não dá para automatizar via Blueprint) a variável APP_URL com a URL do
+# site publicado no Vercel (para o CORS e os links dos e-mails/.ics
+# apontarem pro lugar certo) — ver PROGRESS-DEMO.md.
+#
+# NODE_ENV=development + DEV_SKIP_2FA=true (decisão registrada no
+# DECISIONS.md, seção "Demo de segunda"): só assim dá para logar como aluno/
+# professor/gestão numa demo pública sem precisar de e-mail real nem de mim
+# te passando o código de 2FA toda hora — os botões de entrada rápida do
+# `pnpm demo` fazem exatamente esse papel aqui. EVO_MODE continua "mock" e
+# MAIL_MODE continua "dev" sempre — nenhuma chamada real ao EVO, nenhum
+# e-mail real enviado.
+
+services:
+  - type: web
+    name: cycle-club-api-demo
+    runtime: node
+    plan: free
+    region: oregon
+    branch: demo-segunda
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @cycle-club/shared run build && pnpm --filter @cycle-club/api run build
+    startCommand: pnpm --filter @cycle-club/api run start:demo
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: development
+      - key: DEV_SKIP_2FA
+        value: "true"
+      - key: DATABASE_URL
+        value: "file:./dev.db"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: EVO_MODE
+        value: mock
+      - key: MAIL_MODE
+        value: dev
+      - key: APP_URL
+        sync: false # preencher depois com a URL do Vercel (ver PROGRESS-DEMO.md)

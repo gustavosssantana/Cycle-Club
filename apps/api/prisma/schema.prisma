@@ -1,0 +1,969 @@
+// ===========================================================================
+// Cycle Club — schema Prisma completo
+//
+// Banco: SQLite em desenvolvimento. O schema evita recursos exclusivos do
+// SQLite (enums nativos, arrays) para ficar compativel com PostgreSQL em
+// producao (ver DECISIONS.md: "campos de enum como String"). Valores
+// monetarios sao guardados em CENTAVOS (Int) para evitar erro de ponto
+// flutuante; o front formata em R$.
+//
+// Convencao: todo modelo "de negocio" tem unitId (preparado para varias
+// unidades — o EVO separa por idBranch). Hoje so existe 1 Unit no seed.
+// ===========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Unidade e usuarios
+// ---------------------------------------------------------------------------
+
+model Unit {
+  id        String   @id @default(cuid())
+  name      String
+  idBranch  Int      @unique // idBranch do EVO
+  createdAt DateTime @default(now())
+
+  members              Member[]
+  staffUsers           StaffUser[]
+  activities           Activity[]
+  roomSpots            RoomSpot[]
+  classSessions        ClassSession[]
+  products             Product[]
+  coupons              Coupon[]
+  specialEvents        SpecialEvent[]
+  settings             Settings?
+  emailTemplates       EmailTemplateText[]
+  auditLogs            AuditLog[]
+  prospects            Prospect[]
+  dataDeletionRequests DataDeletionRequest[]
+  founderSlots         FounderSlot[]
+  projectPhotos        ProjectPhoto[]
+}
+
+/// Aluno. Cache local dos dados do EVO (em modo mock, e a fonte de verdade).
+model Member {
+  id               String    @id @default(cuid())
+  unitId           String
+  unit             Unit      @relation(fields: [unitId], references: [id])
+  evoMemberId      Int       @unique
+  name             String
+  email            String    @unique
+  // OPCAO-B.md: login 100% local — este e o hash da senha de verdade
+  // (nao e mais so uma simulacao do EVO), igual ao StaffUser.passwordHash.
+  passwordHash     String
+  cpf              String?
+  phone            String?
+  birthDate        DateTime
+  photoUrl         String?
+  active           Boolean   @default(true)
+  // SEGURANCA.md item A12 (LGPD): quando o aluno aceitou a política de
+  // privacidade no cadastro. Nulo pra contas criadas antes desse campo
+  // existir (não tem como preencher retroativamente).
+  privacyConsentAt DateTime?
+
+  // PLANOS.md item 2: Add-on e Avulsa Aluno exigem contrato Overall ativo -
+  // checado no EVO 1x na compra (conta no limite diario) e guardado aqui,
+  // pra nao checar nunca mais de 1 vez por compra.
+  overallContratoAtivo        Boolean?
+  overallContratoVerificadoEm DateTime?
+
+  // Preferencias e gamificacao
+  favoriteSpotNumber Int?
+  appearInRanking    Boolean  @default(false)
+  fitcoinsBalance    Int      @default(0)
+  referralCode       String   @unique
+  referredByMemberId String?
+  referredByMember   Member?  @relation("MemberReferrals", fields: [referredByMemberId], references: [id])
+  referrals          Member[] @relation("MemberReferrals")
+
+  // REDESIGN-4.md item 2: tema Dia/Noite persistido na conta, pra alem do
+  // localStorage do aparelho (ex.: o aluno troca de celular pro notebook e
+  // quer ver o mesmo tema). Nulo = nunca escolheu -> usa so a preferencia
+  // local do aparelho (ou o padrao Noite).
+  temaPreferido String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings             Booking[]             @relation("MemberBookings")
+  guestInvitedBookings Booking[]             @relation("HostMemberBookings")
+  waitlistEntries      WaitlistEntry[]
+  ratings              ClassRating[]
+  memberships          MemberMembership[]
+  carts                Cart[]
+  sales                Sale[]
+  receivables          Receivable[]
+  fitcoinsLedger       FitcoinsLedger[]
+  milestoneAwards      MilestoneAward[]
+  pushLogs             PushLog[]
+  fitnessAssessments   FitnessAssessment[]
+  workouts             Workout[]
+  referralsGiven       Referral[]            @relation("ReferrerMember")
+  twoFactorCodes       LoginTicket[]
+  sessions             Session[]
+  rememberedDevices    RememberedDevice[]
+  dataDeletionRequests DataDeletionRequest[]
+  founderSlots         FounderSlot[]
+
+  @@index([unitId])
+}
+
+/// Professor, admin e financeiro. Conta local criada pela gestao.
+model StaffUser {
+  id            String   @id @default(cuid())
+  unitId        String
+  unit          Unit     @relation(fields: [unitId], references: [id])
+  evoEmployeeId Int      @unique // id do funcionario no EVO (listEmployees)
+  name          String
+  email         String   @unique
+  passwordHash  String
+  role          String // PROFESSOR | ADMIN | FINANCEIRO (ver packages/shared/enums.ts)
+  active        Boolean  @default(true)
+  // REDESIGN-4.md item 2: ver comentario igual em Member.temaPreferido.
+  temaPreferido String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  classSessions           ClassSession[]        @relation("TeacherSessions")
+  substituteSessions      ClassSession[]        @relation("SubstituteTeacherSessions")
+  scheduleAdjustRequests  ScheduleAdjustment[]  @relation("RequestedByTeacher")
+  substitutionRequestsOut SubstitutionRequest[] @relation("RequestedByTeacher")
+  substitutionRequestsIn  SubstitutionRequest[] @relation("SubstituteTeacher")
+  twoFactorCodes          LoginTicket[]
+  sessions                Session[]
+  rememberedDevices       RememberedDevice[]
+  specialEventsCreated    SpecialEvent[]
+  couponsCreated          Coupon[]
+
+  @@index([unitId])
+}
+
+/// Cadastro de aluno pendente de confirmacao por e-mail (OPCAO-B.md, item
+/// 2) — guarda os dados + senha (ja em hash) ate o codigo ser confirmado.
+/// So cria o `Member` de verdade (e vincula/cria no EVO) na confirmacao,
+/// pra nao criar conta nem gastar chamada ao EVO por e-mail nunca
+/// confirmado.
+model SignupVerification {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  cpf              String
+  phone            String
+  birthDate        DateTime
+  passwordHash     String
+  codeHash         String
+  attempts         Int       @default(0)
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  // SEGURANCA.md item A12 (LGPD): aceite da política de privacidade,
+  // carregado daqui pro Member.privacyConsentAt quando o cadastro é
+  // confirmado (o schema Zod já exige `true` em iniciarCadastro).
+  privacyConsentAt DateTime  @default(now())
+}
+
+/// Estado intermediario de login: senha ja validada, aguardando o codigo
+/// de 2FA enviado por e-mail. `id` e o `loginTicketId` usado pelo front.
+model LoginTicket {
+  id          String     @id @default(cuid())
+  subjectType String // MEMBER | STAFF
+  memberId    String?
+  member      Member?    @relation(fields: [memberId], references: [id])
+  staffId     String?
+  staff       StaffUser? @relation(fields: [staffId], references: [id])
+  name        String
+  email       String
+  role        String // ALUNO | PROFESSOR | ADMIN | FINANCEIRO
+  codeHash    String
+  attempts    Int        @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([memberId])
+  @@index([staffId])
+}
+
+/// "Lembrar este aparelho por 30 dias" (EVO-CLIENTE.md item 7): guarda so o
+/// hash do token do cookie (nunca o valor cru) para poder revogar de
+/// verdade (gestao ou o proprio aluno, "sair de todos os aparelhos") sem
+/// depender so da assinatura do cookie.
+model RememberedDevice {
+  id        String     @id @default(cuid())
+  memberId  String?
+  member    Member?    @relation(fields: [memberId], references: [id])
+  staffId   String?
+  staff     StaffUser? @relation(fields: [staffId], references: [id])
+  tokenHash String     @unique
+  userAgent String?
+  ip        String?
+  createdAt DateTime   @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([memberId])
+  @@index([staffId])
+}
+
+/// Sessao autenticada (cookie assinado guarda so o id). Guardada no banco
+/// para permitir "sair" de verdade (revogar) e auditoria de acesso.
+model Session {
+  id          String     @id @default(cuid())
+  subjectType String // MEMBER | STAFF
+  memberId    String?
+  member      Member?    @relation(fields: [memberId], references: [id])
+  staffId     String?
+  staff       StaffUser? @relation(fields: [staffId], references: [id])
+  role        String
+  userAgent   String?
+  ip          String?
+  createdAt   DateTime   @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+
+  @@index([memberId])
+  @@index([staffId])
+}
+
+/// Log de auditoria: quem fez o que e quando, em toda acao de gestao/professor.
+model AuditLog {
+  id          String   @id @default(cuid())
+  unitId      String
+  unit        Unit     @relation(fields: [unitId], references: [id])
+  actorType   String // MEMBER | STAFF | SYSTEM
+  actorId     String?
+  actorName   String
+  action      String // CRIAR | ATUALIZAR | EXCLUIR | APROVAR | REJEITAR | LOGIN | LOGOUT | EXPORTAR
+  entity      String
+  entityId    String?
+  description String
+  metadata    String? // JSON serializado
+  createdAt   DateTime @default(now())
+
+  @@index([unitId, createdAt])
+  @@index([entity, entityId])
+}
+
+// ---------------------------------------------------------------------------
+// Modalidades, agenda e sala
+// ---------------------------------------------------------------------------
+
+model Activity {
+  id            String  @id @default(cuid())
+  unitId        String
+  unit          Unit    @relation(fields: [unitId], references: [id])
+  evoActivityId Int     @unique
+  name          String
+  modality      String // BIKE | HIIT | BOOTCAMP | GYM
+  color         String?
+
+  classSessions ClassSession[]
+
+  @@index([unitId])
+}
+
+/// Bike numerada na sala (layout real: 18 bikes de aluno "B1".."B18" em 2
+/// fileiras de 9, + 1 bike do professor). Persistente: "manutencao" tira a
+/// bike do mapa em TODAS as aulas futuras, ate liberar. A posição (row/col),
+/// se é a bike do professor e se aparece no mapa são editáveis pela gestão
+/// (EVO.md/EVO-CLIENTE.md) — nada disso é fixo no código.
+model RoomSpot {
+  id                String   @id @default(cuid())
+  unitId            String
+  unit              Unit     @relation(fields: [unitId], references: [id])
+  number            Int
+  row               Int
+  col               Int
+  isProfessorSpot   Boolean  @default(false) // bike do professor: aparece no mapa, nunca reservável
+  visible           Boolean  @default(true) // gestão escolhe se a vaga aparece no mapa
+  inMaintenance     Boolean  @default(false)
+  maintenanceReason String?
+  updatedAt         DateTime @updatedAt
+
+  @@unique([unitId, number])
+  @@index([unitId])
+}
+
+/// Uma aula concreta em uma data/horario (equivalente ao "schedule slot" do
+/// EVO). Estado dos lugares (bike ocupada/livre) e derivado das Bookings
+/// ativas desta sessao + RoomSpot.inMaintenance — nao e guardado aqui.
+model ClassSession {
+  id                  String     @id @default(cuid())
+  unitId              String
+  unit                Unit       @relation(fields: [unitId], references: [id])
+  evoConfigurationId  Int        @unique
+  activityId          String
+  activity            Activity   @relation(fields: [activityId], references: [id])
+  teacherId           String
+  teacher             StaffUser  @relation("TeacherSessions", fields: [teacherId], references: [id])
+  substituteTeacherId String?
+  substituteTeacher   StaffUser? @relation("SubstituteTeacherSessions", fields: [substituteTeacherId], references: [id])
+
+  startsAt     DateTime
+  endsAt       DateTime
+  capacity     Int
+  room         String?
+  theme        String?
+  playlistUrl  String?
+  status       String   @default("AGENDADA") // AGENDADA | FINALIZADA | CANCELADA
+  cancelReason String?
+
+  isSpecialEvent Boolean       @default(false)
+  specialEvent   SpecialEvent?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings             Booking[]
+  waitlistEntries      WaitlistEntry[]
+  ratings              ClassRating[]
+  scheduleAdjustments  ScheduleAdjustment[]
+  substitutionRequests SubstitutionRequest[]
+
+  @@index([unitId, startsAt])
+  @@index([teacherId, startsAt])
+}
+
+model Booking {
+  id        String       @id @default(cuid())
+  sessionId String
+  session   ClassSession @relation(fields: [sessionId], references: [id])
+
+  memberId String?
+  member   Member? @relation("MemberBookings", fields: [memberId], references: [id])
+
+  // Convidado ("trazer um amigo") sem conta: dados proprios + quem convidou.
+  guestName    String?
+  guestEmail   String?
+  guestPhone   String?
+  hostMemberId String?
+  hostMember   Member? @relation("HostMemberBookings", fields: [hostMemberId], references: [id])
+
+  spotNumber             Int?
+  status                 String            @default("RESERVADA") // RESERVADA | CANCELADA | PRESENTE | FALTA | FALTA_JUSTIFICADA
+  source                 String            @default("NORMAL") // NORMAL | REPETIR | AMIGO | EXPERIMENTAL | EVENTO
+  // Id da reserva no EVO (EVO_MODE=live): é diferente do nosso `id` local.
+  // Null em mock, onde a reserva "mock" já é a própria fonte de verdade.
+  evoBookingId           String?
+  recurringGroupId       String?
+  usedMemberMembershipId String?
+  usedMemberMembership   MemberMembership? @relation(fields: [usedMemberMembershipId], references: [id])
+
+  cancelReason    String?
+  cancelledAt     DateTime?
+  attendanceSetAt DateTime?
+  // MELHORIAS.md Fase 1: idempotência do lembrete de aula (6.4.2) — sem
+  // isso, uma segunda chamada do job na mesma janela mandava o lembrete
+  // de novo pro mesmo aluno.
+  reminderSentAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rating ClassRating?
+
+  @@index([sessionId])
+  @@index([memberId])
+}
+
+model WaitlistEntry {
+  id         String       @id @default(cuid())
+  sessionId  String
+  session    ClassSession @relation(fields: [sessionId], references: [id])
+  memberId   String
+  member     Member       @relation(fields: [memberId], references: [id])
+  position   Int
+  status     String       @default("AGUARDANDO") // AGUARDANDO | CONVOCADO | EXPIRADO | CONFIRMADO | CANCELADO
+  notifiedAt DateTime?
+  respondsBy DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([sessionId, memberId])
+  @@index([sessionId, status, position])
+  // MELHORIAS.md Fase 1: o job de expiração da lista de espera busca por
+  // status + respondsBy em TODAS as sessões de uma vez (sem filtrar por
+  // sessionId) — o índice composto acima não ajuda esse caso, já que
+  // sessionId é a coluna líder.
+  @@index([status, respondsBy])
+}
+
+model ClassRating {
+  id         String       @id @default(cuid())
+  sessionId  String
+  session    ClassSession @relation(fields: [sessionId], references: [id])
+  memberId   String
+  member     Member       @relation(fields: [memberId], references: [id])
+  bookingId  String       @unique
+  booking    Booking      @relation(fields: [bookingId], references: [id])
+  nota       Int
+  comentario String?
+  createdAt  DateTime     @default(now())
+
+  @@unique([sessionId, memberId])
+}
+
+// ---------------------------------------------------------------------------
+// Prospeccao e indicacao
+// ---------------------------------------------------------------------------
+
+model Prospect {
+  id                String    @id @default(cuid())
+  unitId            String
+  unit              Unit      @relation(fields: [unitId], references: [id])
+  evoProspectId     Int?
+  name              String
+  email             String
+  phone             String
+  origin            String // EXPERIMENTAL | TRAZER_AMIGO | MANUAL
+  convertedAt       DateTime?
+  convertedMemberId String?
+  createdAt         DateTime  @default(now())
+
+  @@index([unitId])
+}
+
+model Referral {
+  id               String    @id @default(cuid())
+  referrerMemberId String
+  referrerMember   Member    @relation("ReferrerMember", fields: [referrerMemberId], references: [id])
+  referredEmail    String
+  referredMemberId String?
+  status           String    @default("PENDENTE") // PENDENTE | CONVERTIDO | RECOMPENSADO
+  rewardCouponId   String?
+  rewardCoupon     Coupon?   @relation(fields: [rewardCouponId], references: [id])
+  createdAt        DateTime  @default(now())
+  convertedAt      DateTime?
+
+  @@index([referrerMemberId])
+}
+
+// ---------------------------------------------------------------------------
+// Catalogo e comercio (carrinho, cupons, vendas)
+// ---------------------------------------------------------------------------
+
+/// Catalogo unificado de tudo que pode ser vendido no checkout: pacotes de
+/// credito, planos mensais e ingressos de evento especial.
+model Product {
+  id              String  @id @default(cuid())
+  unitId          String
+  unit            Unit    @relation(fields: [unitId], references: [id])
+  type            String // PACOTE_CREDITO | PLANO_MENSAL | EVENTO_ESPECIAL
+  name            String
+  description     String?
+  priceCents      Int // preco da fase REGULAR (a partir de abril/2027) - sempre o valor final, nunca nulo
+  credits         Int? // null = ilimitado (plano mensal) / nao se aplica (evento)
+  durationDays    Int? // validade do pacote/plano
+  active          Boolean @default(true)
+  evoMembershipId Int?
+
+  // PLANOS.md item 1: tabela oficial da Flavia com 3 fases de preco
+  // (pre-venda ate 05/03/2027, inauguracao em marco/2027, regular desde
+  // abril/2027). `priceCents` acima ja guarda o preco regular; os dois
+  // campos abaixo sao o preco "desta fase" quando diferente do regular -
+  // nulos = usa o preco regular tambem nessa fase (comportamento antigo,
+  // de 1 preco so, preservado pros produtos que nao tem fase).
+  priceCentsPreVenda       Int?
+  priceCentsInauguracao    Int?
+  // Alguns planos nao sao vendidos na pre-venda (ex.: CC STUDIO MENSAL) -
+  // precisa de uma 3a opcao alem de "mesmo preco"/"preco diferente".
+  disponivelPreVenda       Boolean @default(true)
+  // ID do contrato no EVO por fase (a Flavia cadastra um contrato por fase,
+  // ja que o EVO nao tem preco por data) - so anotacao pra gestao, nao e
+  // usado pro fluxo de venda em si (isso continua em `evoMembershipId`).
+  evoContratoIdPreVenda    String?
+  evoContratoIdInauguracao String?
+  evoContratoIdRegular     String?
+
+  // Codigo da marca Flavia ("CC ADDON 4" etc.) - so os 14 planos da tabela
+  // oficial tem; produtos antigos/genericos ficam null.
+  code                    String?
+  // AJUSTES-PREVENDA.md item 2: "CC ..." e um codigo interno (gestao/EVO) -
+  // nunca deveria aparecer pro aluno/publico. Nome amigavel editavel pela
+  // gestao, mostrado na pre-venda e na loja do aluno; null = usa `name`
+  // (produtos antigos/genericos sem nome de exibicao proprio).
+  publicName              String?
+  // Regra de credito alem do padrao (pacote com validade = null, ja
+  // existente): "MENSAL_SEM_ACUMULO" (4/8 aulas por mes, nao acumula) ou
+  // "UM_POR_DIA" (ilimitado, no maximo 1 reserva por dia).
+  creditRule              String?
+  // Add-on e Avulsa Aluno exigem contrato Overall ativo (checado 1x no EVO
+  // na compra - PLANOS.md item 2).
+  requiresOverallContract Boolean @default(false)
+  // Experiencia: 1 uso por CPF, pra sempre (checa entre todas as contas).
+  maxUsosPorCpf           Int?
+
+  specialEvent      SpecialEvent?
+  cartItems         CartItem[]
+  saleItems         SaleItem[]
+  memberMemberships MemberMembership[]
+
+  @@unique([unitId, code])
+  @@index([unitId])
+}
+
+model MemberMembership {
+  id                      String    @id @default(cuid())
+  memberId                String
+  member                  Member    @relation(fields: [memberId], references: [id])
+  productId               String
+  product                 Product   @relation(fields: [productId], references: [id])
+  startDate               DateTime
+  endDate                 DateTime
+  creditsRemaining        Int? // null = ilimitado
+  // REDESIGN.md: barra de progresso "X de Y aulas" na tela de créditos -
+  // `creditsRemaining` muda a cada reserva/cancelamento, então precisa do
+  // valor ORIGINAL (fixo, gravado só na compra) pra calcular o %. Null =
+  // ilimitado, igual a `creditsRemaining`.
+  creditsTotal            Int?
+  active                  Boolean   @default(true)
+  saleId                  String?
+  sale                    Sale?     @relation(fields: [saleId], references: [id])
+  createdAt               DateTime  @default(now())
+  // PLANOS.md item 2: planos "MENSAL_SEM_ACUMULO" (CC ADDON/COMBO 4 e 8)
+  // renovam os creditos a cada ciclo de 30 dias, sem acumular o que sobrou -
+  // guarda quando foi a ultima renovacao pro job diario saber quando repetir
+  // (ver `renovacao-creditos-mensal.job.ts`). Null nos demais planos/pacotes.
+  ultimaRenovacaoMensalEm DateTime?
+
+  bookingsUsing      Booking[]
+  suspensionRequests SuspensionRequest[]
+
+  @@index([memberId])
+  // MELHORIAS.md Fase 1: créditos vencendo, previsão de receita e o painel
+  // filtram por active + endDate toda vez, sem índice nenhum pra isso antes.
+  @@index([active, endDate])
+}
+
+model SuspensionRequest {
+  id                 String           @id @default(cuid())
+  memberMembershipId String
+  memberMembership   MemberMembership @relation(fields: [memberMembershipId], references: [id])
+  startDate          DateTime
+  endDate            DateTime
+  reason             String
+  status             String           @default("PENDENTE") // PENDENTE | APROVADO | REJEITADO
+  decidedById        String?
+  decidedAt          DateTime?
+  comentario         String?
+  createdAt          DateTime         @default(now())
+
+  @@index([memberMembershipId])
+}
+
+model SpecialEvent {
+  id          String       @id @default(cuid())
+  unitId      String
+  unit        Unit         @relation(fields: [unitId], references: [id])
+  name        String
+  description String?
+  productId   String       @unique
+  product     Product      @relation(fields: [productId], references: [id])
+  sessionId   String       @unique
+  session     ClassSession @relation(fields: [sessionId], references: [id])
+  createdById String
+  createdBy   StaffUser    @relation(fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@index([unitId])
+}
+
+/// PLANOS.md item 3: contador das 60 vagas de fundador (planos ilimitados
+/// vendidos na pre-venda). Uma linha por venda que conta pro limite - site
+/// (criada automatico na confirmacao da compra) ou balcao (lancada a mao
+/// pela gestao na conferencia noturna, ja que a venda de balcao sincronizada
+/// do EVO nao traz qual produto foi vendido - ver `financeiro-sync.service.ts`).
+model FounderSlot {
+  id          String   @id @default(cuid())
+  unitId      String
+  unit        Unit     @relation(fields: [unitId], references: [id])
+  origem      String // SITE | BALCAO_MANUAL
+  memberId    String?
+  member      Member?  @relation(fields: [memberId], references: [id])
+  saleId      String?
+  sale        Sale?    @relation(fields: [saleId], references: [id])
+  nota        String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([unitId])
+}
+
+/// PLANOS.md item 3: galeria "Fotos do projeto" na pagina publica de
+/// pre-venda - upload pela gestao, espacos de exemplo ate a Flavia mandar
+/// as fotos reais.
+model ProjectPhoto {
+  id        String   @id @default(cuid())
+  unitId    String
+  unit      Unit     @relation(fields: [unitId], references: [id])
+  url       String
+  caption   String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([unitId])
+}
+
+model Cart {
+  id                   String    @id @default(cuid())
+  memberId             String
+  member               Member    @relation(fields: [memberId], references: [id])
+  status               String    @default("ABERTO") // ABERTO | FINALIZADO | ABANDONADO
+  couponId             String?
+  coupon               Coupon?   @relation(fields: [couponId], references: [id])
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  abandonedEmailSentAt DateTime?
+
+  items CartItem[]
+  sale  Sale?
+
+  @@index([memberId, status])
+}
+
+model CartItem {
+  id             String  @id @default(cuid())
+  cartId         String
+  cart           Cart    @relation(fields: [cartId], references: [id])
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  quantity       Int     @default(1)
+  unitPriceCents Int
+
+  @@index([cartId])
+}
+
+model Coupon {
+  id           String     @id @default(cuid())
+  unitId       String
+  unit         Unit       @relation(fields: [unitId], references: [id])
+  code         String
+  type         String // PERCENTUAL | VALOR_FIXO
+  value        Int // PERCENTUAL: 1-100 (%) | VALOR_FIXO: centavos
+  validUntil   DateTime
+  maxUses      Int
+  usedCount    Int        @default(0)
+  active       Boolean    @default(true)
+  source       String     @default("MANUAL") // MANUAL | PONTOS | INDICACAO | REATIVACAO | ANIVERSARIO
+  memberOnlyId String? // cupom restrito a um unico aluno (pontos, indicacao, reativacao)
+  createdById  String?
+  createdBy    StaffUser? @relation(fields: [createdById], references: [id])
+  createdAt    DateTime   @default(now())
+
+  carts     Cart[]
+  sales     Sale[]
+  referrals Referral[]
+
+  @@unique([unitId, code])
+  @@index([unitId])
+}
+
+model Sale {
+  id            String    @id @default(cuid())
+  memberId      String
+  member        Member    @relation(fields: [memberId], references: [id])
+  cartId        String?   @unique
+  cart          Cart?     @relation(fields: [cartId], references: [id])
+  totalCents    Int
+  paymentMethod String // PIX | CARTAO | CORTESIA
+  status        String    @default("PENDENTE") // PENDENTE | PAGO | CANCELADO | EXPIRADO
+  couponId      String?
+  coupon        Coupon?   @relation(fields: [couponId], references: [id])
+  pixCopyPaste  String?
+  pixExpiresAt  DateTime?
+  createdAt     DateTime  @default(now())
+  paidAt        DateTime?
+
+  // Id da venda no EVO (EVO_MODE=live): diferente do nosso `id` local. Null
+  // em mock, onde a venda "mock" já é a própria fonte de verdade (OPCAO-B.md
+  // item 5 — mesmo padrão do `Booking.evoBookingId`).
+  evoSaleId    String?   @unique
+  // Confirmação de Pix pendente por consulta com intervalo crescente,
+  // quando não há webhook do EVO (OPCAO-B.md item 5). Null = não precisa
+  // mais consultar (já confirmado, cancelado, ou passou de 24h tentando).
+  nextPollAt   DateTime?
+  pollAttempts Int       @default(0)
+  // De onde essa venda veio — "SITE" (checkout daqui) ou "EVO_BALCAO"
+  // (recepção lançou direto no EVO, sincronizado 1x por dia — OPCAO-B.md,
+  // "Financeiro completo no nosso sistema").
+  origin       String    @default("SITE")
+
+  items        SaleItem[]
+  memberships  MemberMembership[]
+  receivables  Receivable[]
+  founderSlots FounderSlot[]
+
+  @@index([memberId])
+  // MELHORIAS.md Fase 1: consulta do job de confirmação de pagamento (a
+  // cada 1 min) e dos relatórios financeiros/painel — filtram por status
+  // + nextPollAt/paidAt, sem índice nenhum pra isso antes.
+  @@index([status, nextPollAt])
+  @@index([status, paidAt])
+}
+
+model SaleItem {
+  id             String  @id @default(cuid())
+  saleId         String
+  sale           Sale    @relation(fields: [saleId], references: [id])
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  quantity       Int     @default(1)
+  unitPriceCents Int
+
+  @@index([saleId])
+}
+
+model Receivable {
+  id          String    @id @default(cuid())
+  memberId    String
+  member      Member    @relation(fields: [memberId], references: [id])
+  saleId      String?
+  sale        Sale?     @relation(fields: [saleId], references: [id])
+  amountCents Int
+  dueDate     DateTime
+  status      String    @default("PENDENTE") // PENDENTE | PAGO | ATRASADO
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([memberId])
+  @@index([dueDate, status])
+}
+
+model FitcoinsLedger {
+  id        String   @id @default(cuid())
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id])
+  delta     Int
+  reason    String // AULA_PRESENCA | RESGATE_CUPOM | AJUSTE_MANUAL
+  bookingId String?
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
+}
+
+model MilestoneAward {
+  id        String   @id @default(cuid())
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id])
+  milestone Int // 10 | 50 | 100 | 250 | 500 | 1000
+  awardedAt DateTime @default(now())
+
+  @@unique([memberId, milestone])
+}
+
+// ---------------------------------------------------------------------------
+// Professores: ajustes e substituicoes
+// ---------------------------------------------------------------------------
+
+model ScheduleAdjustment {
+  id                String       @id @default(cuid())
+  sessionId         String
+  session           ClassSession @relation(fields: [sessionId], references: [id])
+  requestedById     String
+  requestedBy       StaffUser    @relation("RequestedByTeacher", fields: [requestedById], references: [id])
+  novaData          DateTime?
+  novoHorarioInicio String?
+  motivo            String
+  status            String       @default("PENDENTE") // PENDENTE | APROVADO | REJEITADO
+  decidedById       String?
+  comentario        String?
+  createdAt         DateTime     @default(now())
+  decidedAt         DateTime?
+
+  @@index([sessionId])
+}
+
+model SubstitutionRequest {
+  id                  String       @id @default(cuid())
+  sessionId           String
+  session             ClassSession @relation(fields: [sessionId], references: [id])
+  requestedById       String
+  requestedBy         StaffUser    @relation("RequestedByTeacher", fields: [requestedById], references: [id])
+  substituteTeacherId String
+  substituteTeacher   StaffUser    @relation("SubstituteTeacher", fields: [substituteTeacherId], references: [id])
+  motivo              String
+  status              String       @default("PENDENTE") // PENDENTE | APROVADO | REJEITADO
+  decidedById         String?
+  comentario          String?
+  createdAt           DateTime     @default(now())
+  decidedAt           DateTime?
+
+  @@index([sessionId])
+}
+
+// SEGURANCA.md item A12 (LGPD): "rota para o aluno... pedir exclusao (pode
+// ser um pedido que cai na gestao)" - exclusao de conta nao e automatica
+// (ha obrigacao legal de guardar registro financeiro por um tempo), por
+// isso e um pedido revisado por um humano, igual ajuste de horario/
+// substituicao.
+model DataDeletionRequest {
+  id          String    @id @default(cuid())
+  memberId    String
+  member      Member    @relation(fields: [memberId], references: [id])
+  unitId      String
+  unit        Unit      @relation(fields: [unitId], references: [id])
+  motivo      String?
+  status      String    @default("PENDENTE") // PENDENTE | CONCLUIDO | REJEITADO
+  decidedById String?
+  comentario  String?
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+
+  @@index([unitId])
+}
+
+// ---------------------------------------------------------------------------
+// Avaliacao fisica e treino (cache do EVO)
+// ---------------------------------------------------------------------------
+
+model FitnessAssessment {
+  id              String   @id @default(cuid())
+  memberId        String
+  member          Member   @relation(fields: [memberId], references: [id])
+  evoAssessmentId Int?
+  date            DateTime
+  weightKg        Float
+  bodyFatPercent  Float?
+  muscleMassKg    Float?
+  notes           String?
+
+  @@index([memberId])
+}
+
+model Workout {
+  id           String   @id @default(cuid())
+  memberId     String
+  member       Member   @relation(fields: [memberId], references: [id])
+  evoWorkoutId Int?
+  name         String
+  validUntil   DateTime
+  exercises    String // JSON serializado: [{ name, sets, reps, load }]
+
+  @@index([memberId])
+}
+
+// ---------------------------------------------------------------------------
+// E-mail, push, webhooks e jobs
+// ---------------------------------------------------------------------------
+
+/// "Caixa de e-mails (dev)": todo e-mail enviado pelo DevMailer fica aqui.
+model EmailMessage {
+  id        String   @id @default(cuid())
+  toEmail   String
+  toName    String?
+  fromEmail String
+  subject   String
+  bodyHtml  String
+  template  String // ver EMAIL_TEMPLATE em packages/shared/enums.ts
+  metadata  String? // JSON serializado
+  sentAt    DateTime @default(now())
+
+  @@index([toEmail])
+  @@index([template])
+}
+
+/// Texto editavel de cada e-mail automatico (secao 6.3.15 do CLAUDE.md).
+model EmailTemplateText {
+  id       String @id @default(cuid())
+  unitId   String
+  unit     Unit   @relation(fields: [unitId], references: [id])
+  template String // ver EMAIL_TEMPLATE
+  subject  String
+  bodyHtml String
+
+  @@unique([unitId, template])
+}
+
+model PushLog {
+  id        String   @id @default(cuid())
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id])
+  message   String
+  reason    String // LEMBRETE_AULA | VAGA_LISTA_ESPERA
+  createdAt DateTime @default(now())
+
+  @@index([memberId])
+}
+
+/// Uma linha por chamada feita ao EVO real (HttpEvoClient), para a trava diária
+/// de chamadas (EVO.md, Etapa 1) e o contador mostrado na área Dev da gestão.
+/// O plano do cliente é dividido com outras 3 integrações — por isso a trava.
+model EvoCallLog {
+  id        String   @id @default(cuid())
+  method    String
+  path      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Eventos recebidos (ou simulados, em dev) do webhook do EVO.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  eventType   String // RESERVA | VENDA | PRESENCA | CADASTRO
+  payload     String // JSON serializado
+  simulated   Boolean   @default(false)
+  processedAt DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+}
+
+/// Historico de execucao de cada automacao agendada.
+model Job {
+  id         String    @id @default(cuid())
+  name       String // ver JOB_NAME em packages/shared/enums.ts
+  status     String // EXECUTANDO | SUCESSO | ERRO
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  summary    String?
+  error      String?
+
+  @@index([name, startedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Configuracoes
+// ---------------------------------------------------------------------------
+
+model Settings {
+  id                      String    @id @default(cuid())
+  unitId                  String    @unique
+  unit                    Unit      @relation(fields: [unitId], references: [id])
+  cancellationHours       Int       @default(3) // EVO-CLIENTE.md item 5: padrao 3h (era 2h), configuravel aqui
+  pointsPerClass          Int       @default(10)
+  missingStudentDays      Int       @default(15)
+  reminderHours           Int       @default(2)
+  waitlistConfirmMinutes  Int       @default(30)
+  automationsEnabled      String    @default("{}") // JSON: { [JobName]: boolean }
+  // EVO.md Etapa 2: o EVO é da academia inteira — a plataforma só deve
+  // mostrar a atividade do Cycle Club. Nome configurável porque outras
+  // atividades (Spinning, RPM) podem entrar depois. Nulo = não filtra
+  // (modo mock, onde só existe 1 atividade por modalidade de qualquer jeito).
+  evoActivityFilterName   String?
+  // Lista configurável (JSON array de strings) de nomes/códigos de
+  // contrato do EVO que aparecem no catálogo da loja — o resto dos
+  // contratos do EVO (de outras modalidades da academia) fica de fora.
+  evoContractAllowlist    String    @default("[]")
+  // OPCAO-B.md item 7: presença é marcada no nosso sistema sempre — enviar
+  // pro EVO também é opcional, desligado por padrão (1 chamada por aula
+  // finalizada, ou 2 se também somar fitcoins — ver settings.service.ts).
+  syncAttendanceToEvo     Boolean   @default(false)
+  // PLANOS.md item 1/3: data em que a pre-venda vira inauguracao (tambem e
+  // quando a agenda deixa de mostrar o estado de pre-lancamento e quando a
+  // contagem regressiva da pagina publica chega a zero) e data em que a
+  // inauguracao vira preco regular. Nulo = usa o padrao do contrato com a
+  // Flavia (05/03/2027 -> 06/03/2027 -> 01/04/2027), em pricing-phase.service.ts.
+  inauguracaoEm           DateTime?
+  precoRegularDesdeEm     DateTime?
+  // PLANOS.md item 3: limite de planos ilimitados "fundador" vendidos na
+  // pre-venda (site + balcao), editavel pela gestao.
+  founderLimiteIlimitados Int       @default(60)
+  updatedAt               DateTime  @updatedAt
+}

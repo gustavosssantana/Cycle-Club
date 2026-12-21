@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
+apps/api/prisma/dev.db
+apps/api/prisma/dev.db-journal
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+# SEGURANCA.md item A15: backups contem dados reais de alunos — nunca no git.
+apps/api/backups/
+.turbo/
+.vercel/
+*.tsbuildinfo
+# MELHORIAS.md Fase 5: artefatos de execucao do `pnpm e2e` (Playwright).
+test-results/
+playwright-report/
+blob-report/
+# PLANOS.md item 3: fotos do projeto enviadas pela gestao (upload local) -
+# conteudo de usuario, nunca no git (igual aos backups acima).
+apps/api/uploads/

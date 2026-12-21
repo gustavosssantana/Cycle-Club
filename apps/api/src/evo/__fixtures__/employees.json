@@ -1,0 +1,294 @@
+[
+  {
+    "idEmployee": 1,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 2,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "DIRETOR"
+  },
+  {
+    "idEmployee": 3,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "GERENTE"
+  },
+  {
+    "idEmployee": 5,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "GERENTE"
+  },
+  {
+    "idEmployee": 8,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 15,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 17,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 18,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 20,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 22,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 24,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 26,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 27,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "DIRETOR"
+  },
+  {
+    "idEmployee": 28,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FISIOTERAPEUTA"
+  },
+  {
+    "idEmployee": 30,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 33,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "ESTACIONAMENTO"
+  },
+  {
+    "idEmployee": 35,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FISIOTERAPEUTA"
+  },
+  {
+    "idEmployee": 37,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 38,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 40,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 42,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FAXINA"
+  },
+  {
+    "idEmployee": 46,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 47,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 48,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "CONSULTOR DE VENDAS"
+  },
+  {
+    "idEmployee": 49,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 55,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FISIOTERAPEUTA"
+  },
+  {
+    "idEmployee": 65,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 66,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 67,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 70,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 74,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "LOJA"
+  },
+  {
+    "idEmployee": 82,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 83,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "LOJA"
+  },
+  {
+    "idEmployee": 84,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 86,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "LANCHONETE"
+  },
+  {
+    "idEmployee": 87,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FAXINA"
+  },
+  {
+    "idEmployee": 91,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 92,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com"
+  },
+  {
+    "idEmployee": 94,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "NUTRICIONISTA"
+  },
+  {
+    "idEmployee": 97,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 101,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FISIOTERAPEUTA"
+  },
+  {
+    "idEmployee": 105,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 109,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 113,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FISIOTERAPEUTA"
+  },
+  {
+    "idEmployee": 115,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 116,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "PROFESSOR"
+  },
+  {
+    "idEmployee": 124,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "FISIOTERAPEUTA"
+  },
+  {
+    "idEmployee": 125,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 126,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "RECEPÇÃO"
+  },
+  {
+    "idEmployee": 129,
+    "name": "Fulano de Tal",
+    "email": "professor.teste@example.com",
+    "role": "ESTAGIÁRIO"
+  }
+]
